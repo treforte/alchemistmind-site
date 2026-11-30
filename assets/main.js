@@ -83,27 +83,55 @@ window.AMP_BOOKING_URL = window.AMP_BOOKING_URL || "https://calendly.com/tre-alc
     show(0);
   }
 
-  // ===== Calculator =====
+  // ===== Calculator (practice-aware) =====
   $$('.calc').forEach(c=>{
-    const inputs=$$('input[type=range]',c);
+    const inputs=$$('input[type=range]',c), byName=n=>c.querySelector(`input[name=${n}]`);
     const fmt=n=>'$'+Math.round(n).toLocaleString();
+    const hints={
+      phone:"Most clients sign during the intake call or by e-sign, so qualification and phone sign rate drive your cost.",
+      consult:"Most clients sign at an in-person or video consult, so show rate and consult close rate drive your cost.",
+      mix:"Some clients sign on the call and others need a consult. Set the split to match your firm."
+    };
+    let mode='phone';
+    function setMode(m){
+      mode=m;
+      $$('.seg button',c).forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
+      $$('.field[data-show]',c).forEach(f=>f.hidden=!f.dataset.show.split(' ').includes(m));
+      $('.mode-hint',c).textContent=hints[m];
+      upd();
+    }
+    function paint(i){const p=(i.value-i.min)/(i.max-i.min)*100;i.style.setProperty('--p',p+'%');
+      const o=c.querySelector(`output[for=${i.id}]`); if(o) o.textContent=i.dataset.fmt==='$'?fmt(i.value):(i.dataset.fmt==='%'?i.value+'%':(+i.value).toLocaleString());}
     function upd(){
-      const v={};inputs.forEach(i=>{v[i.name]=+i.value;const p=(i.value-i.min)/(i.max-i.min)*100;i.style.setProperty('--p',p+'%');
-        const o=c.querySelector(`output[for=${i.id}]`); if(o) o.textContent=i.dataset.fmt==='$'?fmt(i.value):(i.dataset.fmt==='%'?i.value+'%':(+i.value).toLocaleString());});
-      const consults=v.leads*(v.show/100); const signed=consults*(v.close/100);
-      const cpl=v.spend/Math.max(v.leads,1); const cpsc=signed>0?v.spend/signed:0;
-      const waste=v.spend*0.2; const signedAfter=signed*1.0; // reallocated budget at same efficiency
-      const cpscAfter=signed>0?(v.spend-waste)/signed:0;
+      const v={};inputs.forEach(i=>{v[i.name]=+i.value;paint(i)});
+      const L=v.leads, q=v.qual/100, ps=v.psign/100, bk=v.book/100, sh=v.show/100, cl=v.close/100, share=v.share/100;
+      let signed=0, mid=0, midLbl='', lever='';
+      if(mode==='phone'){ mid=L*q; signed=mid*ps; midLbl='Qualified leads / mo';
+        lever=`<b>Biggest lever:</b> every 5-point gain in your phone sign rate adds about <b>${(L*q*0.05).toFixed(1)}</b> signed cases a month.`; }
+      else if(mode==='consult'){ mid=L*bk*sh; signed=mid*cl; midLbl='Consults held / mo';
+        lever=`<b>Biggest lever:</b> every 5-point gain in show rate adds about <b>${(L*bk*0.05*cl).toFixed(1)}</b> signed cases a month. Reminders and faster follow-up move this fast.`; }
+      else { const ph=L*share*q*ps, co=L*(1-share)*bk*sh*cl; signed=ph+co; mid=L*(1-share)*bk*sh; midLbl='Consults held / mo';
+        lever=`<b>Your split:</b> about <b>${ph.toFixed(1)}</b> cases signed by phone and <b>${co.toFixed(1)}</b> at consults each month.`; }
+      const cpl=v.spend/Math.max(L,1), cpsc=signed>0?v.spend/signed:0, waste=v.spend*0.2;
       $('.o-cpsc',c).textContent=signed>0?fmt(cpsc):'n/a';
       $('.o-cpl',c).textContent=fmt(cpl);
       $('.o-signed',c).textContent=signed.toFixed(1);
-      $('.o-consults',c).textContent=Math.round(consults);
+      $('.o-consults',c).textContent=Math.round(mid).toLocaleString();
+      $('.o-mid-lbl',c).textContent=midLbl;
       $('.o-yearly',c).textContent=fmt(waste*12);
-      $('.o-after',c).textContent=signed>0?fmt(cpscAfter):'n/a';
+      $('.o-after',c).textContent=signed>0?fmt((v.spend-waste)/signed):'n/a';
+      $('.o-lever',c).innerHTML=lever;
     }
-    inputs.forEach(i=>i.addEventListener('input',upd)); upd();
+    $$('.seg button',c).forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+    $$('.preset',c).forEach(b=>b.addEventListener('click',()=>{
+      $$('.preset',c).forEach(x=>x.classList.toggle('on',x===b));
+      ['qual','psign','book','show','close','share'].forEach(k=>{const i=byName(k); if(i) i.value=b.dataset[k];});
+      window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'calc_practice',practice:b.dataset.preset});
+      setMode(b.dataset.mode);
+    }));
+    inputs.forEach(i=>i.addEventListener('input',upd));
+    const first=$('.preset.on',c); if(first) first.click(); else setMode('phone');
   });
-
 
   // ===== Phone video: autoplay muted, tap for sound, no pop-out =====
   const v=document.getElementById('amp-video'), sb=document.querySelector('.ph-sound'), pr=document.querySelector('.ph-progress i');

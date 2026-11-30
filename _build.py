@@ -149,22 +149,46 @@ def dash_mock(title="Cost per signed case by channel", rows=None):
 <div class="ticker"><div><span class="ok">&#10003;</span> Case #1084 signed &middot; matched to Google Ads click</div><div><span class="ok">&#10003;</span> Offline conversion sent to Google &amp; Meta</div><div><span class="ok">&#10003;</span> Consult call scored 4.6 / 5 by AI Sales Coach</div></div>
 <span class="illus">Illustrative data</span></div>'''
 
-def calculator(h="What is your real cost per signed case?", sub="Move the sliders to match last month. Most firms have never seen this number, and it's the only one that tells you whether your marketing is working."):
-    def rng(id_,name,label,mn,mx,step,val,fmt,hint=""):
-        return f'<div class="field"><label for="{id_}">{label}<output for="{id_}"></output></label><input type="range" id="{id_}" name="{name}" min="{mn}" max="{mx}" step="{step}" value="{val}" data-fmt="{fmt}">{f"<div class=hint>{hint}</div>" if hint else ""}</div>'
+CALC_PRESETS = [
+ # key, label, mode, qual, psign, book, show, close, share
+ ("pi","Personal Injury","phone",35,30,30,60,40,70),
+ ("estate","Estate Planning","consult",40,35,40,65,45,20),
+ ("family","Family / Divorce","consult",40,30,35,60,35,20),
+ ("criminal","Criminal Defense","mix",45,30,40,60,40,50),
+ ("lemon","Lemon Law","phone",30,40,30,60,40,70),
+ ("other","Other","consult",40,30,35,60,30,40),
+]
+def calculator(h="What is your real cost per signed case?", sub="Pick your practice area and how your firm signs clients, then move the sliders to match last month. Most firms have never seen this number, and it's the only one that tells you whether your marketing is working."):
+    def rng(id_,name,label,mn,mx,step,val,fmt,hint="",show=""):
+        sh=f' data-show="{show}"' if show else ''
+        return f'<div class="field"{sh}><label for="{id_}">{label}<output for="{id_}"></output></label><input type="range" id="{id_}" name="{name}" min="{mn}" max="{mx}" step="{step}" value="{val}" data-fmt="{fmt}">{f"<div class=hint>{hint}</div>" if hint else ""}</div>'
+    chips="".join(f'<button type="button" class="preset{" on" if k=="pi" else ""}" data-preset="{k}" data-mode="{m}" data-qual="{q}" data-psign="{ps}" data-book="{bk}" data-show="{sh}" data-close="{c}" data-share="{sr}">{l}</button>' for k,l,m,q,ps,bk,sh,c,sr in CALC_PRESETS)
     return f'''<section id="calculator" class="sec-paper"><div class="wrap">
 <div class="sec-head center reveal"><span class="eyebrow">Free tool &middot; No email required</span><h2>{h}</h2><p>{sub}</p></div>
 <div class="calc reveal"><div class="calc-in">
+<div class="calc-step"><span class="calc-lbl"><i>1</i>Your practice area</span><div class="presets">{chips}</div></div>
+<div class="calc-step"><span class="calc-lbl"><i>2</i>How do you usually sign clients?</span>
+<div class="seg" role="radiogroup" aria-label="How you sign clients">
+<button type="button" role="radio" data-mode="phone" class="on" aria-checked="true">{icon("phone",16)}On the phone</button>
+<button type="button" role="radio" data-mode="consult" aria-checked="false">{icon("users",16)}At a consult</button>
+<button type="button" role="radio" data-mode="mix" aria-checked="false">{icon("loop",16)}A mix</button></div>
+<p class="mode-hint"></p></div>
+<div class="calc-step"><span class="calc-lbl"><i>3</i>Your numbers from last month</span></div>
 {rng("c-spend","spend","Monthly ad spend",5000,300000,1000,50000,"$")}
 {rng("c-leads","leads","Leads per month",20,2000,5,250,"n","Calls + forms + chats from paid channels")}
-{rng("c-show","show","Consult show rate",10,100,1,55,"%","Leads that actually show for a consult")}
-{rng("c-close","close","Consult-to-signed rate",5,80,1,30,"%","Consults that sign a retainer")}
+{rng("c-share","share","Leads handled by phone",5,95,5,50,"%","Share of leads you try to sign on the intake call. The rest are booked for a consult.","mix")}
+{rng("c-qual","qual","Qualified lead rate",5,90,1,35,"%","Leads that are a real potential case","phone mix")}
+{rng("c-psign","psign","Signed on the call",5,90,1,30,"%","Qualified leads who sign during intake (phone, text or e-sign)","phone mix")}
+{rng("c-book","book","Book a consult",5,90,1,40,"%","Leads who schedule a consult","consult mix")}
+{rng("c-show","show","Consult show rate",5,100,1,60,"%","Booked consults that actually happen","consult mix")}
+{rng("c-close","close","Consult-to-signed rate",5,90,1,40,"%","Consults that sign a retainer","consult mix")}
 </div><div class="calc-out">
 <div class="out-main"><span>Your cost per signed case</span><b class="o-cpsc">$0</b></div>
-<div class="out-grid"><div><span>Cost per lead</span><b class="o-cpl">$0</b></div><div><span>Signed cases / mo</span><b class="o-signed">0</b></div><div><span>Consults / mo</span><b class="o-consults">0</b></div><div><span>CPSC if 20% waste is cut</span><b class="o-after">$0</b></div></div>
+<div class="out-grid"><div><span>Cost per lead</span><b class="o-cpl">$0</b></div><div><span>Signed cases / mo</span><b class="o-signed">0</b></div><div><span class="o-mid-lbl">Qualified leads / mo</span><b class="o-consults">0</b></div><div><span>Cost per signed case if 20% waste is cut</span><b class="o-after">$0</b></div></div>
+<div class="out-note o-lever"></div>
 <div class="out-note">Most firms we audit find <b>15 to 30%</b> of spend going to campaigns that never sign a case. At 20%, that's <b class="o-yearly">$0</b> a year you could reinvest in what works.</div>
 {book("Get My Real Numbers","btn-primary","calculator")}
-<p class="fine">Benchmark: once every cost is attributed, most firms land between $1,500 and $3,000+ per signed case.</p>
+<p class="fine">Starting rates are typical ranges for each practice area. Adjust them to match your firm.</p>
 </div></div></div></section>'''
 
 QUIZ = [
