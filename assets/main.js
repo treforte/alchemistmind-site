@@ -2,7 +2,7 @@
 // ===== ONE PLACE TO SET YOUR BOOKING LINK =====
 // Paste your Calendly event URL here (e.g. https://calendly.com/your-handle/strategy-call).
 // Leave empty and every "Book" button scrolls to the booking section at the bottom of the page.
-window.AMP_BOOKING_URL = window.AMP_BOOKING_URL || "https://calendly.com/tre-alchemistmind";
+window.AMP_BOOKING_URL = window.AMP_BOOKING_URL || "https://calendly.com/tre-alchemistmind/30min";
 
 (function(){
   const $ = (s,c=document)=>c.querySelector(s), $$=(s,c=document)=>[...c.querySelectorAll(s)];
