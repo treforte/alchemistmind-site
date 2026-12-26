@@ -1,6 +1,6 @@
 /* Lead forms + redaction bars + document viewer.
    Forms only send from alchemistmind.pro. Anywhere else (previews, local files) they say nothing was sent.
-   Add ?amp_test=1 to the page address to send a lead marked TEST that only alerts Tre. */
+   Add ?amp_test=1 to the page address to send a lead marked TEST that only alerts Tre and never counts in Meta. */
 (function(){
   const ENDPOINT=window.AMP_LEAD_ENDPOINT||(/(^|\.)alchemistmind\.pro$/.test(location.hostname)?'https://hooks.zapier.com/hooks/catch/22341941/CGG7Ks02493TQBOiz/':'');
   const send=async(f,d)=>{
@@ -39,7 +39,7 @@
       const btn=$('[type=submit]',f), label=btn.textContent, paid=d.spend==='under-10k'; d.offer='audit';
       if(ENDPOINT){btn.disabled=true;btn.textContent='Sending';
         try{await send(f,d)}catch(_){btn.disabled=false;btn.textContent=label;return fail(OOPS)}
-        push({event:paid?'audit_lead_paid':'audit_lead',spend_tier:d.spend,test_lead:d.test==='1'});}
+        push({event:(paid?'audit_lead_paid':'audit_lead')+(d.test?'_test':''),spend_tier:d.spend});}
       show(paid?low:done); $$('.test',f).forEach(t=>t.hidden=!!ENDPOINT); cal(f,d);
     });
     $$('input,select',f).forEach(i=>i.addEventListener('input',()=>err.hidden=true));
@@ -55,7 +55,7 @@
       const btn=$('[type=submit]',f), label=btn.textContent;
       if(ENDPOINT){btn.disabled=true;btn.textContent='Sending';
         try{await send(f,d)}catch(_){btn.disabled=false;btn.textContent=label;return fail(OOPS)}
-        push({event:'demo_lead',product:d.offer,test_lead:d.test==='1'});}
+        push({event:'demo_lead'+(d.test?'_test':''),product:d.offer});}
       ask.hidden=true;done.hidden=false;err.hidden=true;$$('.test',f).forEach(t=>t.hidden=!!ENDPOINT);cal(f,d);
     });
     $$('input,select',f).forEach(i=>i.addEventListener('input',()=>err.hidden=true));
